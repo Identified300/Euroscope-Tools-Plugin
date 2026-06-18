@@ -407,15 +407,23 @@ bool CESToolsScreen::Visible(HDC hDC, const POINT& p) const
            p.y >= c.top  - m && p.y <= c.bottom + m;
 }
 
-// pixels per nautical mile at a position (1' latitude ~= 1 nm)
-double CESToolsScreen::PxPerNm(const CPosition& at)
+// Project a position forward along a bearing (degrees) by a distance (nm).
+static CPosition ForwardPos(const CPosition& p, double brgDeg, double distNm)
 {
-    CPosition a = at, b = at;
-    b.m_Latitude += 10.0 / 60.0;     // 10 nm north
-    POINT pa = ConvertCoordFromPositionToPixel(a);
-    POINT pb = ConvertCoordFromPositionToPixel(b);
-    double dx = pb.x - pa.x, dy = pb.y - pa.y;
-    return std::sqrt(dx * dx + dy * dy) / 10.0;
+    const double DEG = 3.14159265358979 / 180.0;
+    const double R   = 3440.065;                 // earth radius, nm
+    double br = brgDeg * DEG;
+    double d  = distNm / R;
+    double lat1 = p.m_Latitude  * DEG;
+    double lon1 = p.m_Longitude * DEG;
+    double lat2 = std::asin(std::sin(lat1) * std::cos(d) +
+                            std::cos(lat1) * std::sin(d) * std::cos(br));
+    double lon2 = lon1 + std::atan2(std::sin(br) * std::sin(d) * std::cos(lat1),
+                                    std::cos(d) - std::sin(lat1) * std::sin(lat2));
+    CPosition out;
+    out.m_Latitude  = lat2 / DEG;
+    out.m_Longitude = lon2 / DEG;
+    return out;
 }
 
 void CESToolsScreen::OnRefresh(HDC hDC, int Phase)
@@ -460,23 +468,16 @@ void CESToolsScreen::DrawPTL(HDC hDC)
         POINT p0 = ConvertCoordFromPositionToPixel(curPos);
         if (!Visible(hDC, p0)) continue;
 
-        CRadarTargetPositionData prev = rt.GetPreviousPosition(cur);
-        if (!prev.IsValid()) continue;
-        POINT pp = ConvertCoordFromPositionToPixel(prev.GetPosition());
-
-        double dx = (double)(p0.x - pp.x), dy = (double)(p0.y - pp.y);
-        double len = std::sqrt(dx * dx + dy * dy);
-        if (len < 0.5) continue;                     // no usable direction
-        dx /= len; dy /= len;
-
-        double pxPerNm = PxPerNm(curPos);
-        if (pxPerNm <= 0.0) continue;
-
-        double distNm = gs * (mins / 60.0);
-        double L = distNm * pxPerNm;
+        // Direction = the aircraft's track heading (same basis EuroScope's PTL
+        // uses), projected geographically so map rotation is handled by the
+        // pixel conversion of both endpoints.
+        double hdg   = (double)rt.GetTrackHeading();
+        double distN = gs * (mins / 60.0);
+        CPosition endPos = ForwardPos(curPos, hdg, distN);
+        POINT p1 = ConvertCoordFromPositionToPixel(endPos);
 
         MoveToEx(hDC, p0.x, p0.y, NULL);
-        LineTo(hDC, p0.x + (int)(dx * L), p0.y + (int)(dy * L));
+        LineTo(hDC, p1.x, p1.y);
     }
 
     SelectObject(hDC, old);

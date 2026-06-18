@@ -159,7 +159,6 @@ public:
 private:
     void   EnsureFont(void);
     bool   Visible(HDC hDC, const POINT& p) const;
-    double PxPerNm(const CPosition& at);
     void   DrawPTL(HDC hDC);
     void   DrawFixes(HDC hDC);
     void   DrawReadouts(HDC hDC);
