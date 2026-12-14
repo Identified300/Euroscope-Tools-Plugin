@@ -155,6 +155,8 @@ public:
     void OnMoveScreenObject(int ObjectType, const char* sObjectId,
                             POINT Pt, RECT Area, bool Released) override;
     void OnAsrContentToBeClosed(void) override;
+    void OnAsrContentLoaded(bool Loaded) override;   // restore saved panel position
+    void OnAsrContentToBeSaved(void) override;       // persist panel position
 
 private:
     void   EnsureFont(void);
@@ -171,4 +173,5 @@ private:
     HFONT           m_panelBold;
     int             m_panelX;
     int             m_panelY;
+    bool            m_posSet;   // false until first placed (middle-left default)
 };

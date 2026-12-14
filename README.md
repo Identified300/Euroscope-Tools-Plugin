@@ -13,6 +13,16 @@ their range in that fix's colour. Fixes are drawn on the scope as `* NAME`
 (click a label to abbreviate to the first letter). On-scope text size is
 adjustable.
 
+**Quick command (`.c`):**
+```
+.c <FIX> <NAME>        add a fix at sector point FIX, called NAME (green)
+.c <FIX>               add a fix, named after the point
+.c <CALLSIGN> <NAME>   show that aircraft's range to fix NAME
+```
+`.c LINNG L` makes a green fix called `L`; then `.c ACA227 L` shows ACA227's
+range to it. (`.c` decides which you mean by whether NAME is already a fix.)
+
+**Full commands:**
 ```
 .crr fix <NAME> [colour]    define/colour a fix (drawn as * NAME)
 .crr add <CS> [FIX]         show CS's range to FIX (last fix if omitted)
@@ -41,11 +51,33 @@ or magnetic variation); length is `groundspeed × minutes`.
 
 ## Panel
 
-Drag the header to move; the `-`/`+` button collapses it.
+Drag the header to move; `?` lists the commands, `-`/`+` collapses it.
 
-- Swatches — set the current colour (used for fixes).
+- Swatches — set the current colour (used for new fixes).
 - `Font` — on-scope text size: left-click +2, right-click −2.
 - CRR fixes / aircraft — click a fix name to recolour, `x` to delete.
-- PTL — `ON/OFF` toggle, `My trks / All a/c` scope toggle, and `Length`
-  (left-click +0.5, right-click −0.5, clamped 0–5 min).
+- PTL — `ON/OFF`, `My trks / All a/c`, and `Length` (left +0.5, right −0.5, 0–5 min).
 
+(Most controls show a tooltip on hover explaining the click behaviour.)
+
+## Build
+
+1. Visual Studio 2022 with *Desktop development with C++*.
+2. Put the EuroScope SDK files in `lib/`: `EuroScopePlugIn.h`, `EuroScopePlugIn.lib`.
+3. Open `EuroScopeTools.sln`, set **Release / x86**, Build → `Release/EuroScopeTools.dll`.
+
+(CMake: `cmake -A Win32 -B build && cmake --build build --config Release`.)
+
+## Notes
+- PTL needs at least one prior radar position to know the track direction, and
+  ignores effectively stationary targets (GS ≤ 5).
+- "My tracks only" uses the correlated flight plan's tracking-controller flag.
+- The panel opens on the middle-left of the scope, and its position is saved
+  per ASR: move it, then save your EuroScope settings, and it reopens there.
+- Fixes, aircraft, colours and PTL settings live for the session (not yet
+  saved between restarts).
+- Not compiled here — the EuroScope SDK is proprietary and the build is
+  Windows/MSVC-only. If an SDK symbol differs in your version it's a small fix.
+
+## License
+MIT

@@ -369,7 +369,8 @@ void CESToolsPlugin::Msg(const std::string& text, bool warn)
 //  CESToolsScreen
 // ===========================================================================
 CESToolsScreen::CESToolsScreen(CESToolsPlugin* plugin)
-    : m_plugin(plugin), m_font(nullptr), m_fontSize(0), m_panelX(60), m_panelY(90)
+    : m_plugin(plugin), m_font(nullptr), m_fontSize(0),
+      m_panelX(60), m_panelY(90), m_posSet(false)
 {
     m_panelFont = CreateFontA(13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                          ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
@@ -387,6 +388,31 @@ CESToolsScreen::~CESToolsScreen(void)
 }
 
 void CESToolsScreen::OnAsrContentToBeClosed(void) { delete this; }
+
+// Restore the panel position saved in this ASR (if any). If nothing is saved,
+// m_posSet stays false and DrawPanel places it middle-left on the first draw.
+void CESToolsScreen::OnAsrContentLoaded(bool /*Loaded*/)
+{
+    const char* sx = GetDataFromAsr("ESToolsPanelX");
+    const char* sy = GetDataFromAsr("ESToolsPanelY");
+    if (sx && sy)
+    {
+        m_panelX = atoi(sx);
+        m_panelY = atoi(sy);
+        m_posSet = true;
+    }
+}
+
+// Persist the panel position into the ASR. EuroScope writes this when the
+// display/profile settings are saved (including on close if you save).
+void CESToolsScreen::OnAsrContentToBeSaved(void)
+{
+    char buf[16];
+    _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%d", m_panelX);
+    SaveDataToAsr("ESToolsPanelX", "ES Tools panel X", buf);
+    _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%d", m_panelY);
+    SaveDataToAsr("ESToolsPanelY", "ES Tools panel Y", buf);
+}
 
 void CESToolsScreen::EnsureFont(void)
 {
@@ -577,7 +603,6 @@ void CESToolsScreen::DrawPanel(HDC hDC)
     const bool  collapsed = m_plugin->PanelCollapsed();
 
     const int W = 224, pad = 8, rowH = 18, hdrH = 22, swSize = 16, swGap = 4;
-    const int X = m_panelX, Y = m_panelY;
 
     int H = hdrH;
     if (!collapsed)
@@ -597,6 +622,19 @@ void CESToolsScreen::DrawPanel(HDC hDC)
            + 8 + rowH + rowH + rowH            // PTL block
            + pad + 2;
     }
+
+    // First draw with no saved position: start on the middle-left of the scope.
+    if (!m_posSet)
+    {
+        RECT ra = GetRadarArea();
+        if (ra.right <= ra.left || ra.bottom <= ra.top) GetClipBox(hDC, &ra);
+        m_panelX = ra.left + 16;
+        m_panelY = ra.top + ((ra.bottom - ra.top) - H) / 2;
+        if (m_panelY < ra.top + 8) m_panelY = ra.top + 8;
+        m_posSet = true;
+    }
+
+    const int X = m_panelX, Y = m_panelY;
 
     RECT panel = { X, Y, X + W, Y + H };
     HBRUSH bg = CreateSolidBrush(RGB(24, 26, 32));
