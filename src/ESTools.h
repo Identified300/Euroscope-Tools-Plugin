@@ -31,7 +31,7 @@
 using namespace EuroScopePlugIn;
 
 #define EST_PLUGIN_NAME      "EuroScope Tools"
-#define EST_PLUGIN_VERSION   "1.3.0"
+#define EST_PLUGIN_VERSION   "1.4.0"
 #define EST_PLUGIN_AUTHOR    "you"
 #define EST_PLUGIN_COPYRIGHT "MIT License"
 
